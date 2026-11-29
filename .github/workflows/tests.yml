@@ -1,0 +1,37 @@
+name: FHIR API tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      hapi:
+        image: hapiproject/hapi:v9.0.0-1
+        ports:
+          - 8080:8080
+    env:
+      FHIR_BASE_URL: http://localhost:8080/fhir
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Wait for the FHIR server to start
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf "$FHIR_BASE_URL/metadata" > /dev/null && echo "server ready" && exit 0
+            sleep 5
+          done
+          echo "FHIR server did not start" && exit 1
+      - name: Run tests
+        run: python -m pytest --junitxml=reports/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-report
+          path: reports/junit.xml

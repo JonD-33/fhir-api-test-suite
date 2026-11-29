@@ -1,0 +1,8 @@
+# Optional: run your own FHIR server locally instead of the public one.
+#   docker compose up -d      then wait about a minute for it to start
+#   FHIR base URL: http://localhost:8080/fhir
+services:
+  hapi:
+    image: hapiproject/hapi:v9.0.0-1
+    ports:
+      - "8080:8080"
